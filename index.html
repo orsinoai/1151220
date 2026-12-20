@@ -1,1 +1,528 @@
-1151220 demo
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>聖誕樹裝飾工坊</title>
+  <style>
+    :root {
+      --red: #bd3a3a;
+      --cream: #fffaf0;
+      --green: #173d32;
+      --gold: #d6ad61;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #fff;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255,255,255,.12) 0 2px, transparent 3px),
+        radial-gradient(circle at 75% 25%, rgba(255,255,255,.12) 0 1px, transparent 2px),
+        linear-gradient(145deg, #102d2a 0%, #183f38 55%, #102923 100%);
+      background-size: 48px 48px, 31px 31px, auto;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, transparent 15%, rgba(3,18,16,.38) 100%);
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 290px 1fr;
+    }
+
+    .panel {
+      min-height: 100vh;
+      padding: 28px 24px;
+      background: rgba(8,34,30,.82);
+      border-right: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(12px);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 31px;
+      line-height: 1.05;
+      letter-spacing: 2px;
+    }
+
+    h1 span {
+      display: block;
+      margin-top: 7px;
+      color: var(--gold);
+      font-family: "Microsoft JhengHei", sans-serif;
+      font-size: 13px;
+      letter-spacing: 7px;
+    }
+
+    .hint {
+      margin: 22px 0 16px;
+      color: rgba(255,255,255,.68);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .palette-item {
+      height: 72px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 12px;
+      background: rgba(255,255,255,.06);
+      cursor: grab;
+      transition: .2s;
+    }
+
+    .palette-item:hover, .palette-item.active {
+      transform: translateY(-3px);
+      background: rgba(255,255,255,.13);
+      border-color: var(--gold);
+    }
+
+    .palette-item .ornament-preview { position: relative; }
+
+    .ornament-preview.ball {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 25%, #fff 0 7%, transparent 8%), var(--ornament);
+      box-shadow: inset -5px -7px 8px rgba(0,0,0,.22);
+    }
+
+    .ornament-preview.ball::before,
+    .placed.ball::before {
+      content: "";
+      position: absolute;
+      width: 7px;
+      height: 6px;
+      left: 50%;
+      top: -5px;
+      transform: translateX(-50%);
+      border-radius: 2px 2px 0 0;
+      background: #d8b96d;
+    }
+
+    .ornament-preview.star {
+      color: var(--ornament);
+      font-size: 34px;
+      text-shadow: 0 2px 5px rgba(0,0,0,.25);
+    }
+
+    .ornament-preview.bell {
+      width: 27px;
+      height: 27px;
+      border-radius: 50% 50% 35% 35%;
+      background: var(--ornament);
+      clip-path: polygon(50% 0, 68% 30%, 82% 75%, 100% 85%, 100% 100%, 0 100%, 0 85%, 18% 75%, 32% 30%);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 22px;
+    }
+
+    button {
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 8px;
+      padding: 10px 8px;
+      color: #fff;
+      background: rgba(255,255,255,.08);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    button:hover { background: rgba(255,255,255,.16); }
+
+    .stage {
+      position: relative;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .stage-title {
+      position: absolute;
+      top: 22px;
+      width: 100%;
+      text-align: center;
+      color: rgba(255,255,255,.52);
+      font: italic 16px Georgia, serif;
+      letter-spacing: 3px;
+    }
+
+    .tree-wrap {
+      position: relative;
+      width: 580px;
+      height: 690px;
+      margin-top: 28px;
+    }
+
+    .tree {
+      position: absolute;
+      inset: 0;
+    }
+
+    .top-star {
+      position: absolute;
+      z-index: 8;
+      left: 50%;
+      top: 52px;
+      transform: translateX(-50%);
+      color: #f4d488;
+      font-size: 76px;
+      line-height: 1;
+      filter: drop-shadow(0 0 10px rgba(255,221,134,.85));
+    }
+
+    .tier {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      background:
+        repeating-linear-gradient(145deg, transparent 0 13px, rgba(255,255,255,.025) 14px 15px),
+        linear-gradient(100deg, #1f5a43, #347258 48%, #1b4c39);
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      filter: drop-shadow(0 8px 5px rgba(0,0,0,.22));
+    }
+
+    .tier.one { top: 112px; width: 180px; height: 190px; }
+    .tier.two { top: 235px; width: 290px; height: 225px; }
+    .tier.three { top: 380px; width: 400px; height: 255px; }
+
+    .trunk {
+      position: absolute;
+      left: 50%;
+      bottom: 28px;
+      width: 64px;
+      height: 88px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #503323, #79513a, #432819);
+      border-radius: 3px 3px 12px 12px;
+    }
+
+    .ground {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      width: 460px;
+      height: 43px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(235,247,243,.75), rgba(235,247,243,.15) 60%, transparent 68%);
+    }
+
+    .garland {
+      position: absolute;
+      z-index: 5;
+      left: 50%;
+      width: 320px;
+      height: 430px;
+      transform: translateX(-50%);
+      top: 140px;
+      border-bottom: 5px solid #d6ad61;
+      border-radius: 0 0 50% 50%;
+      opacity: .9;
+      pointer-events: none;
+    }
+
+    .garland.second {
+      width: 390px;
+      height: 505px;
+      top: 120px;
+      border-width: 4px;
+    }
+
+    .lights {
+      position: absolute;
+      z-index: 6;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .bulb {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffd977;
+      box-shadow: 0 0 8px 3px rgba(255,217,119,.75);
+    }
+
+    .lights.off .bulb { opacity: .12; box-shadow: none; }
+
+    .placed {
+      position: absolute;
+      z-index: 7;
+      width: 34px;
+      height: 34px;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      filter: drop-shadow(0 3px 3px rgba(0,0,0,.35));
+    }
+
+    .placed.ball {
+      width: 29px;
+      height: 29px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 25%, #fff 0 8%, transparent 9%), var(--ornament);
+      box-shadow: inset -5px -6px 8px rgba(0,0,0,.22);
+    }
+
+    .placed.star {
+      color: var(--ornament);
+      font-size: 38px;
+      line-height: 34px;
+      text-align: center;
+    }
+
+    .placed.bell {
+      background: var(--ornament);
+      clip-path: polygon(50% 0, 68% 30%, 82% 75%, 100% 85%, 100% 100%, 0 100%, 0 85%, 18% 75%, 32% 30%);
+    }
+
+    .placed.dragging { z-index: 20; opacity: .75; }
+
+    .snow {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .flake {
+      position: absolute;
+      top: -20px;
+      color: rgba(255,255,255,.75);
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(105vh) rotate(360deg); }
+    }
+
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 1fr; }
+      .panel { min-height: auto; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+      .palette { grid-template-columns: repeat(6, 1fr); }
+      .palette-item { height: 58px; }
+      .stage { min-height: 680px; }
+      .tree-wrap { transform: scale(.82); transform-origin: center; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel">
+      <h1>Merry &amp; Bright<span>聖誕樹裝飾工坊</span></h1>
+      <p class="hint">選擇裝飾後點擊樹木，也可直接拖曳。點擊樹上的裝飾即可移除。</p>
+
+      <div class="palette" id="palette">
+        <div class="palette-item active" draggable="true" data-kind="ball" data-color="#c83b3b" style="--ornament:#c83b3b" title="紅色圓球">
+          <div class="ornament-preview ball"></div>
+        </div>
+        <div class="palette-item" draggable="true" data-kind="ball" data-color="#d6ad61" style="--ornament:#d6ad61" title="金色圓球">
+          <div class="ornament-preview ball"></div>
+        </div>
+        <div class="palette-item" draggable="true" data-kind="ball" data-color="#69a6b5" style="--ornament:#69a6b5" title="藍色圓球">
+          <div class="ornament-preview ball"></div>
+        </div>
+        <div class="palette-item" draggable="true" data-kind="star" data-color="#f2cf70" style="--ornament:#f2cf70" title="金色星星">
+          <div class="ornament-preview star">★</div>
+        </div>
+        <div class="palette-item" draggable="true" data-kind="bell" data-color="#d9b85e" style="--ornament:#d9b85e" title="金鈴">
+          <div class="ornament-preview bell"></div>
+        </div>
+        <div class="palette-item" draggable="true" data-kind="star" data-color="#e8eef0" style="--ornament:#e8eef0" title="銀色星星">
+          <div class="ornament-preview star">★</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="lightsBtn">關閉燈光</button>
+        <button id="clearBtn">清除裝飾</button>
+      </div>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div class="stage-title">A little wonder for your holidays</div>
+      <div class="tree-wrap" id="dropArea">
+        <div class="tree">
+          <div class="top-star">★</div>
+          <div class="tier one"></div>
+          <div class="tier two"></div>
+          <div class="tier three"></div>
+          <div class="trunk"></div>
+          <div class="ground"></div>
+          <div class="garland"></div>
+          <div class="garland second"></div>
+          <div class="lights" id="lights">
+            <i class="bulb" style="left:48%;top:22%"></i>
+            <i class="bulb" style="left:39%;top:31%"></i>
+            <i class="bulb" style="left:58%;top:34%"></i>
+            <i class="bulb" style="left:31%;top:47%"></i>
+            <i class="bulb" style="left:69%;top:49%"></i>
+            <i class="bulb" style="left:38%;top:61%"></i>
+            <i class="bulb" style="left:62%;top:63%"></i>
+            <i class="bulb" style="left:25%;top:73%"></i>
+            <i class="bulb" style="left:75%;top:76%"></i>
+            <i class="bulb" style="left:50%;top:81%"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="snow" id="snow"></div>
+
+  <script>
+    const palette = document.getElementById('palette');
+    const dropArea = document.getElementById('dropArea');
+    const lights = document.getElementById('lights');
+    let selected = palette.querySelector('.palette-item');
+
+    function createDecoration(kind, color, x, y) {
+      const el = document.createElement('div');
+      el.className = `placed ${kind}`;
+      el.dataset.kind = kind;
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      el.style.setProperty('--ornament', color);
+      if (kind === 'star') el.textContent = '★';
+      el.title = '點擊移除';
+
+      el.addEventListener('click', event => {
+        event.stopPropagation();
+        if (el.dataset.dragged) {
+          delete el.dataset.dragged;
+          return;
+        }
+        el.remove();
+      });
+      el.addEventListener('pointerdown', beginPlacedDrag);
+      dropArea.appendChild(el);
+    }
+
+    function insideTree(clientX, clientY) {
+      const rect = dropArea.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      if (y < 105 || y > 635) return null;
+      const halfWidth = y < 112 ? 90 : 90 + (y - 112) * (110 / 523);
+      if (Math.abs(x - rect.width / 2) > halfWidth) return null;
+      return {
+        x: x / rect.width * 100,
+        y: y / rect.height * 100
+      };
+    }
+
+    palette.addEventListener('click', event => {
+      const item = event.target.closest('.palette-item');
+      if (!item) return;
+      palette.querySelectorAll('.palette-item').forEach(el => el.classList.remove('active'));
+      item.classList.add('active');
+      selected = item;
+    });
+
+    palette.querySelectorAll('.palette-item').forEach(item => {
+      item.addEventListener('dragstart', event => {
+        event.dataTransfer.setData('text/plain', `${item.dataset.kind}|${item.dataset.color}`);
+        selected = item;
+      });
+    });
+
+    dropArea.addEventListener('click', event => {
+      if (event.target.closest('.placed')) return;
+      const point = insideTree(event.clientX, event.clientY);
+      if (!point) return;
+      createDecoration(selected.dataset.kind, selected.dataset.color, point.x, point.y);
+    });
+
+    dropArea.addEventListener('dragover', event => event.preventDefault());
+    dropArea.addEventListener('drop', event => {
+      event.preventDefault();
+      const point = insideTree(event.clientX, event.clientY);
+      if (!point) return;
+      const [kind, color] = event.dataTransfer.getData('text/plain').split('|');
+      createDecoration(kind, color, point.x, point.y);
+    });
+
+    function beginPlacedDrag(event) {
+      event.stopPropagation();
+      const el = event.currentTarget;
+      el.classList.add('dragging');
+      let moved = false;
+      const move = moveEvent => {
+        moved = true;
+        const point = insideTree(moveEvent.clientX, moveEvent.clientY);
+        if (!point) return;
+        el.style.left = `${point.x}%`;
+        el.style.top = `${point.y}%`;
+      };
+      const end = () => {
+        el.classList.remove('dragging');
+        if (moved) {
+          el.dataset.dragged = 'true';
+          setTimeout(() => delete el.dataset.dragged, 0);
+        }
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+    }
+
+    document.getElementById('lightsBtn').addEventListener('click', event => {
+      lights.classList.toggle('off');
+      event.currentTarget.textContent = lights.classList.contains('off') ? '開啟燈光' : '關閉燈光';
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      dropArea.querySelectorAll('.placed').forEach(el => el.remove());
+    });
+
+    // Initial decorations
+    [
+      ['ball','#c83b3b',46,29], ['star','#d6ad61',58,29],
+      ['ball','#69a6b5',38,42], ['ball','#d6ad61',61,43],
+      ['bell','#d9b85e',50,49], ['ball','#c83b3b',31,58],
+      ['ball','#69a6b5',69,61], ['star','#e8eef0',43,67],
+      ['ball','#d6ad61',58,74], ['ball','#c83b3b',27,78]
+    ]
+    .forEach(([kind,color,x,y]) => createDecoration(kind,color,x,y));
+
+    const snow = document.getElementById('snow');
+    for (let i = 0; i < 45; i++) {
+      const flake = document.createElement('span');
+      flake.className = 'flake';
+      flake.textContent = i % 4 ? '•' : '✦';
+      flake.style.left = `${Math.random() * 100}%`;
+      flake.style.fontSize = `${5 + Math.random() * 8}px`;
+      flake.style.animationDuration = `${7 + Math.random() * 10}s`;
+      flake.style.animationDelay = `${-Math.random() * 15}s`;
+      snow.appendChild(flake);
+    }
+  </script>
+</body>
+</html>
